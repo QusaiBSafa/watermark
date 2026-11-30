@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Watermark</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>Watermark</h1>
+      <span id="ffmpeg-status" class="pill">Looking for FFmpeg…</span>
+      <button id="settings-btn" class="ghost" title="FFmpeg settings">FFmpeg settings</button>
+    </header>
+
+    <section id="ffmpeg-panel" class="ffmpeg-panel" hidden>
+      <label>
+        FFmpeg location (a folder, or the path to the ffmpeg binary). Leave empty to find it automatically.
+        <input id="ffmpeg-path" type="text" placeholder="/usr/bin" spellcheck="false" />
+      </label>
+      <button id="ffmpeg-apply">Check again</button>
+      <p id="ffmpeg-details" class="muted small"></p>
+    </section>
+
+    <main class="layout">
+      <!-- Left: inputs and queue -->
+      <aside class="sidebar">
+        <div class="card">
+          <div class="card-head">
+            <h2>Logo</h2>
+            <button id="pick-logo">Choose…</button>
+          </div>
+          <div id="logo-box" class="logo-box empty">
+            <img id="logo-thumb" alt="" hidden />
+            <span id="logo-name" class="muted">PNG with transparency works best</span>
+          </div>
+        </div>
+
+        <div class="card grow">
+          <div class="card-head">
+            <h2>Videos <span id="video-count" class="muted"></span></h2>
+            <div class="row">
+              <button id="clear-done" class="ghost" title="Remove finished videos">Clear done</button>
+              <button id="pick-videos">Add…</button>
+            </div>
+          </div>
+          <ul id="queue" class="queue"></ul>
+          <p id="drop-hint" class="drop-hint">Drop videos or a logo anywhere in this window</p>
+        </div>
+      </aside>
+
+      <!-- Middle: preview -->
+      <section class="preview-col">
+        <div class="preview card">
+          <div id="preview-frame" class="preview-frame">
+            <img id="preview-img" alt="Preview" hidden />
+            <div id="preview-msg" class="preview-msg">Add a video and a logo to see a preview</div>
+            <div id="preview-spinner" class="spinner" hidden></div>
+          </div>
+          <div class="scrubber">
+            <input id="preview-time" type="range" min="0" max="100" step="0.1" value="0" />
+            <span id="preview-time-label" class="mono">0:00</span>
+          </div>
+          <p id="source-info" class="muted small mono"></p>
+        </div>
+      </section>
+
+      <!-- Right: settings -->
+      <aside class="settings card">
+        <h2>Placement</h2>
+        <div class="field">
+          <span class="label">Position</span>
+          <div id="anchor-grid" class="anchor-grid"></div>
+        </div>
+        <div class="field">
+          <span class="label">Size <output id="scale-out"></output></span>
+          <input id="scale" type="range" min="2" max="60" step="0.5" />
+          <span class="hint">Logo width as % of the video width</span>
+        </div>
+        <div class="field">
+          <span class="label">Opacity <output id="opacity-out"></output></span>
+          <input id="opacity" type="range" min="5" max="100" step="1" />
+        </div>
+        <div class="field two">
+          <label>Margin X <output id="mx-out"></output><input id="margin-x" type="range" min="0" max="20" step="0.5" /></label>
+          <label>Margin Y <output id="my-out"></output><input id="margin-y" type="range" min="0" max="20" step="0.5" /></label>
+        </div>
+
+        <h2>Timing</h2>
+        <div class="field">
+          <label class="check"><input id="use-range" type="checkbox" /> Only show the logo for part of the video</label>
+          <div id="range-fields" class="two" hidden>
+            <label>From <input id="start" type="text" placeholder="0:00" /></label>
+            <label>Until <input id="end" type="text" placeholder="end" /></label>
+          </div>
+        </div>
+
+        <h2>Output</h2>
+        <div class="field">
+          <span class="label">Quality</span>
+          <select id="quality">
+            <option value="visually-lossless">Visually lossless (recommended)</option>
+            <option value="lossless">Lossless (bit-exact, very large files)</option>
+            <option value="fast">Fast (hardware encoder)</option>
+          </select>
+          <span id="quality-hint" class="hint"></span>
+        </div>
+        <div class="field">
+          <span class="label">Format</span>
+          <select id="format">
+            <option value="keep-source">Same as source</option>
+            <option value="mp4">MP4</option>
+            <option value="mov">MOV</option>
+            <option value="mkv">MKV</option>
+          </select>
+        </div>
+        <div class="field">
+          <span class="label">Save to</span>
+          <div class="row">
+            <span id="out-dir" class="out-dir muted">Next to each video</span>
+            <button id="pick-out" class="ghost">Change…</button>
+            <button id="reset-out" class="ghost" hidden>Reset</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>File name ending <input id="suffix" type="text" spellcheck="false" /></label>
+          <span class="hint">clip.mp4 becomes clip<b id="suffix-example">_wm</b>.mp4. Originals are never overwritten.</span>
+        </div>
+
+        <h2>Presets</h2>
+        <div class="field">
+          <div class="row">
+            <select id="preset-select"><option value="">Load a preset…</option></select>
+            <button id="preset-delete" class="ghost" title="Delete preset">Delete</button>
+          </div>
+          <div class="row">
+            <input id="preset-name" type="text" placeholder="Preset name" />
+            <button id="preset-save">Save</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="actionbar">
+      <span id="summary" class="muted"></span>
+      <button id="cancel-all" class="ghost danger" hidden>Cancel</button>
+      <button id="start" class="primary" disabled>Add watermark</button>
+    </footer>
+  </body>
+</html>
